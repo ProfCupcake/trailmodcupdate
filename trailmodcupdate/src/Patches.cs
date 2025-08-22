@@ -1,12 +1,13 @@
 ﻿using HarmonyLib;
 using System.Reflection;
-using System.Diagnostics;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
 using Vintagestory.GameContent;
 using Vintagestory.API.MathTools;
 using System;
-using Vintagestory.API.Client;
+using System.Linq;
+using Vintagestory.API.Server;
+using static Vintagestory.API.Server.EnumClientState;
 
 
 namespace TrailMod
@@ -46,8 +47,16 @@ namespace TrailMod
             if (entity is not EntityAgent)
                 return;
 
-            //Only run trail logic within 100 blocks of a player.
-            if (entity.minHorRangeToClient > 100)
+            const int playerRangeCap = 100;
+            var validStates = new[] { Playing, Connected };
+            
+            var onlinePlayersInRange = world.AllOnlinePlayers.Where(player =>
+                player is IServerPlayer serverPlayer
+                && validStates.Contains(serverPlayer.ConnectionState)
+                && entity.Pos.InRangeOf(player.Entity.Pos, playerRangeCap * playerRangeCap));
+                
+            //Only run trail logic within 100 blocks of any online player.
+            if (!onlinePlayersInRange.Any())
                 return;
 
             if ( entity is EntityPlayer )
